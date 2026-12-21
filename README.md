@@ -1,36 +1,130 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kleara
+
+**Payment reconciliation for vendors who cannot afford fake receipts.**
+
+Kleara is a private MVP for verifying bank transfers, detecting suspicious
+proof-of-payment receipts, and reconciling fees in a clear, auditable ledger.
+It is currently developed and presented as **PayOps AI** for Microsoft for
+Startups.
+
+<div align="center">
+
+**[View the product brief](#product-overview)** ·
+**[Run locally](#getting-started)** ·
+**[Current roadmap](#roadmap)**
+
+</div>
+
+---
+
+## Product Overview
+
+Traditional social-commerce and SMB payment workflows often rely on screenshot
+reviews and spreadsheets. Kleara explores a structured workflow where merchants
+can issue payment references, compare submitted proof against transfer details,
+and keep a traceable settlement record.
+
+### What the interface covers
+
+| Capability | What it provides |
+| --- | --- |
+| **Receipt review** | OCR, metadata, sender, amount, and duplicate-submission checks |
+| **Fee splitting** | Clear gross, fee, and net settlement calculations |
+| **Reconciliation queue** | Cleared, flagged, and pending transfer states |
+| **Audit detail** | Timestamps, match confidence, and evidence notes |
+
+> Receipt scoring is presented as a first-line risk signal, not a substitute
+> for confirmation of settled bank funds.
+
+## Preview
+
+The landing page includes a responsive reconciliation specimen with selectable
+ledger rows and an audit-detail inspector.
+
+```text
+┌─────────────────────────────────────────────────────────────┐
+│ LEDGER / RECONCILIATION QUEUE               SELECT A ROW    │
+├───────────────────────────────────────┬─────────────────────┤
+│ Reference  | Merchant | Amount | Status│ Audit Detail        │
+│ KLR-...    | Zara...  | ₦185,000 | OK │ Transfer review     │
+│ KLR-...    | Nova...  | ₦140,000 | !  │ Fee and audit trail │
+└───────────────────────────────────────┴─────────────────────┘
+```
+
+## Tech Stack
+
+- **Framework:** Next.js 16 App Router
+- **Language:** TypeScript
+- **UI:** React 19 and Tailwind CSS 4
+- **Typography:** Inter and JetBrains Mono
+- **Motion:** Framer Motion
+- **Icons:** Lucide React
+- **Target infrastructure:** Azure PostgreSQL, Azure AI Document Intelligence,
+  and Azure App Service
+
+## Project Structure
+
+```text
+kleara/
+├── public/
+├── src/
+│   ├── app/
+│   │   ├── globals.css
+│   │   ├── layout.tsx
+│   │   ├── page.tsx
+│   │   └── favicon.ico
+│   └── components/
+│       ├── HeroLedgerMockup.tsx
+│       └── KlearaLogo.tsx
+├── eslint.config.mjs
+├── next.config.ts
+└── package.json
+```
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 20 or later
+- npm
+
+### Installation
 
 ```bash
+git clone https://github.com/noeljr2306/kleara.git
+cd kleara
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Available Commands
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the local development server |
+| `npm run build` | Create a production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | Run ESLint checks |
 
-## Learn More
+## Roadmap
 
-To learn more about Next.js, take a look at the following resources:
+- [x] Brand and visual direction
+- [x] Responsive marketing page
+- [x] Interactive reconciliation ledger specimen
+- [ ] Public order slug and payment link creation
+- [ ] Receipt upload and document-analysis pipeline
+- [ ] Persistent PostgreSQL ledger and authenticated workspaces
+- [ ] Bank webhook verification and dispute workflow
+- [ ] Azure deployment
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Security and Trust
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Kleara does not custody merchant funds. Payments are intended to settle directly
+to the merchant's own account, while Kleara provides verification status,
+calculated fees, and an auditable trail.
 
-## Deploy on Vercel
+## License
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Proprietary. Copyright © 2026 Kleara. All rights reserved.
