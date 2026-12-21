@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
+import { db } from "@/prisma/db";
 import { calculateFeeSplit } from "@/lib/money";
-
+const { Workspace, OrderSlug, Transaction, AuditLog } = db.orm.public;
 const createSlugSchema = z.object({
   title: z.string().min(2, "Title is required").max(120),
   slug: z
@@ -30,28 +30,24 @@ export async function createOrderSlug(formData: FormData) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  const workspace = await prisma.workspace.findFirst();
+  const workspace = await Workspace.first();
   if (!workspace) {
-    return { error: "No workspace found. Run prisma seed first." };
+    return { error: "No workspace found. Run the seed script first." };
   }
 
-  const existing = await prisma.orderSlug.findUnique({
-    where: { slug: parsed.data.slug },
-  });
+  const existing = await OrderSlug.where({ slug: parsed.data.slug }).first();
   if (existing) {
     return { error: `The slug "/pay/${parsed.data.slug}" is already taken.` };
   }
 
   const amountKobo = BigInt(Math.round(parsed.data.amountNaira * 100));
 
-  await prisma.orderSlug.create({
-    data: {
-      title: parsed.data.title,
-      slug: parsed.data.slug,
-      amountKobo,
-      feeBearer: parsed.data.feeBearer,
-      workspaceId: workspace.id,
-    },
+  await OrderSlug.create({
+    title: parsed.data.title,
+    slug: parsed.data.slug,
+    amountKobo,
+    feeBearer: parsed.data.feeBearer,
+    workspaceId: workspace.id,
   });
 
   revalidatePath("/dashboard/slugs");
@@ -59,10 +55,7 @@ export async function createOrderSlug(formData: FormData) {
 }
 
 export async function toggleOrderSlug(id: string, active: boolean) {
-  await prisma.orderSlug.update({
-    where: { id },
-    data: { active: !active },
-  });
+  await OrderSlug.where({ id }).updateFirst({ active: !active });
   revalidatePath("/dashboard/slugs");
 }
 
@@ -83,10 +76,9 @@ export async function submitPaymentProof(formData: FormData) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  const orderSlug = await prisma.orderSlug.findUnique({
-    where: { id: parsed.data.orderSlugId },
-    include: { workspace: true },
-  });
+  const orderSlug = await OrderSlug.where({ id: parsed.data.orderSlugId })
+    .include("workspace")
+    .first();
 
   if (!orderSlug || !orderSlug.active) {
     return { error: "This payment link is no longer active." };
@@ -102,28 +94,24 @@ export async function submitPaymentProof(formData: FormData) {
     1000 + Math.random() * 9000,
   )}`;
 
-  const tx = await prisma.transaction.create({
-    data: {
-      reference,
-      bankName: parsed.data.bankName,
-      senderName: parsed.data.senderName,
-      grossKobo: split.grossKobo,
-      feeKobo: split.feeKobo,
-      netKobo: split.netKobo,
-      status: "PENDING",
-      engineNote: "Proof submitted by customer. Awaiting OCR & anomaly scan.",
-      workspaceId: orderSlug.workspaceId,
-      orderSlugId: orderSlug.id,
-    },
+  const tx = await Transaction.create({
+    reference,
+    bankName: parsed.data.bankName,
+    senderName: parsed.data.senderName,
+    grossKobo: split.grossKobo,
+    feeKobo: split.feeKobo,
+    netKobo: split.netKobo,
+    status: "PENDING",
+    engineNote: "Proof submitted by customer. Awaiting OCR & anomaly scan.",
+    workspaceId: orderSlug.workspaceId,
+    orderSlugId: orderSlug.id,
   });
 
-  await prisma.auditLog.create({
-    data: {
-      transactionId: tx.id,
-      actor: "CUSTOMER_CHECKOUT",
-      action: "PROOF_SUBMITTED",
-      detail: `Transfer reported from ${parsed.data.senderName} (${parsed.data.bankName}).`,
-    },
+  await AuditLog.create({
+    transactionId: tx.id,
+    actor: "CUSTOMER_CHECKOUT",
+    action: "PROOF_SUBMITTED",
+    detail: `Transfer reported from ${parsed.data.senderName} (${parsed.data.bankName}).`,
   });
 
   revalidatePath("/dashboard");

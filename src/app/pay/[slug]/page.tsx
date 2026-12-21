@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { db } from "@/prisma/db";
 import { calculateFeeSplit, formatKobo } from "@/lib/money";
 import { KlearaLogo } from "@/components/KlearaLogo";
 import { CheckoutProofForm } from "@/components/CheckoutProofForm";
@@ -13,10 +13,9 @@ export default async function PublicCheckoutPage({
 }) {
   const { slug } = await params;
 
-  const orderSlug = await prisma.orderSlug.findUnique({
-    where: { slug },
-    include: { workspace: true },
-  });
+  const orderSlug = await db.orm.public.OrderSlug.where({ slug })
+    .include("workspace")
+    .first();
 
   if (!orderSlug) {
     notFound();

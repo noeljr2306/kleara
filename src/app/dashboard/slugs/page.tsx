@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
+import { db } from "@/prisma/db";
 import { formatKobo } from "@/lib/money";
 import { CreateSlugForm } from "@/components/CreateSlugForm";
 import { toggleOrderSlug } from "./actions";
@@ -8,11 +8,13 @@ import { ExternalLink } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export default async function OrderSlugsPage() {
-  const workspace = await prisma.workspace.findFirst();
-  const slugs = await prisma.orderSlug.findMany({
-    include: { _count: { select: { transactions: true } } },
-    orderBy: { createdAt: "desc" },
-  });
+  const workspace = await db.orm.public.Workspace.first();
+  const slugs = await db.orm.public.OrderSlug.include(
+    "transactions",
+    (transactions) => transactions.count(),
+  )
+    .orderBy((orderSlug) => orderSlug.createdAt.desc())
+    .all();
 
   return (
     <div className="space-y-8">
@@ -61,7 +63,7 @@ export default async function OrderSlugsPage() {
                   </span>
                 </td>
                 <td className="py-3.5 px-3 text-center font-mono text-xs text-zinc-600 tabular-nums">
-                  {s._count.transactions}
+                  {s.transactions}
                 </td>
                 <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
                   <div className="inline-flex items-center gap-3">
