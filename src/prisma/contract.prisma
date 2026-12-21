@@ -1,0 +1,94 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  ANALYST
+}
+
+enum FeeBearer {
+  MERCHANT
+  CUSTOMER
+}
+
+enum TransactionStatus {
+  PENDING
+  CLEARED
+  FLAGGED
+  DISPUTED
+}
+
+model Workspace {
+  id           String             @id @onCreate(cuid(2))
+  name         String
+  slug         String             @unique
+  currency     String             @default("NGN")
+  defaultFeeBp Int                @default(100)
+  users        User[]
+  orderSlugs   OrderSlug[]
+  transactions Transaction[]
+  createdAt    DateTime           @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+}
+
+model User {
+  id           String             @id @onCreate(cuid(2))
+  email        String             @unique
+  name         String
+  passwordHash String
+  role         Role               @default(OWNER)
+  workspace    Workspace          @relation(fields: [workspaceId], references: [id])
+  workspaceId  String
+  createdAt    DateTime           @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+}
+
+model OrderSlug {
+  id           String             @id @onCreate(cuid(2))
+  slug         String             @unique
+  title        String
+  amountKobo   BigInt
+  feeBearer    FeeBearer          @default(MERCHANT)
+  active       Boolean            @default(true)
+  workspace    Workspace          @relation(fields: [workspaceId], references: [id])
+  workspaceId  String
+  transactions Transaction[]
+  createdAt    DateTime           @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+}
+
+model Transaction {
+  id          String             @id @onCreate(cuid(2))
+  reference   String             @unique
+  bankName    String
+  senderName  String?
+  grossKobo   BigInt
+  feeKobo     BigInt
+  netKobo     BigInt
+  status      TransactionStatus  @default(PENDING)
+  confidence  Float?
+  engineNote  String?
+  receiptUrl  String?
+  workspace   Workspace          @relation(fields: [workspaceId], references: [id])
+  workspaceId String
+  orderSlug   OrderSlug?         @relation(fields: [orderSlugId], references: [id])
+  orderSlugId String?
+  auditLogs   AuditLog[]
+  createdAt   DateTime           @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+}
+
+model AuditLog {
+  id            String      @id @onCreate(cuid(2))
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+  transactionId String
+  actor         String
+  action        String
+  detail        String
+  createdAt     DateTime    @default(now()) @onCreate(now())
+}
